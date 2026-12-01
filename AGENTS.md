@@ -10,3 +10,7 @@ Check the instructions for your shell below. Each section provides guidance spec
 
 * This extends [Coding guidelines](#coding-guidelines)
 * Ensure that refactoring does not break existing functionality
+
+## Fish shell guidelines
+
+refer to [./instructions/fish.instructions.md](./instructions/fish.instructions.md)
