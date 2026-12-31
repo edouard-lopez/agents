@@ -1,75 +1,150 @@
 ---
-description: 'Shell scripting best practices and conventions for POSIX shell'
+description: 'Conventions for sh scripts that run on BusyBox and dash'
 applyTo: '**/*.sh'
 ---
 
-# Shell Scripting Guidelines
+# sh Scripting Guidelines
 
-Instructions for writing clean, safe, and maintainable shell scripts for POSIX shell
+Here, `sh` means the shell of the Alpine Docker image: BusyBox `sh`. Scripts must also run on dash, the `/bin/sh` of Debian and Ubuntu.
 
-## General Principles
+## Scope
 
-- Generate code that is clean, simple, and concise
-- Ensure scripts are easily readable and understandable
-- Add comments where helpful for understanding how the script works
-- Generate concise and simple echo outputs to provide execution status
-- Avoid unnecessary echo output and excessive logging
-- Use shellcheck for static analysis when available
-- Prefer safe expansions: double-quote variable references (`"$var"`), use `${var}` for clarity, and avoid `eval`
-- Choose reliable parsers for structured data instead of ad-hoc text processing
-- Use long-form options for commands to improve readability
-- use named variables instead of positional parameters where possible
-- group code in function, avoid free floating instructions
-
-## Error Handling & Safety
-
-- Always enable `set -euo pipefail` to fail fast on errors, catch unset variables, and surface pipeline failures
-- Validate all required parameters before execution
-- Provide clear error messages with context
-- Use `trap` to clean up temporary resources or handle unexpected exits when the script terminates
-- Use `mktemp` to create temporary files or directories safely and ensure they are removed in your cleanup handler
+- The shebang decides which rules apply, not the extension
+- Follow this file for `#!/bin/sh`, `#!/usr/bin/env sh`, or a file without a shebang
+- Follow [bash.instructions.md](./bash.instructions.md) when the shebang names `bash`, even if the file ends in `.sh`
 
 ## Script Structure
 
-- Each script should be encapsulated in a function in a dedicated file to leverage autoloading mechanism of Fish shell
-- Do no start with a clear shebang: `/bin/fish` unless specified otherwise
-- Include a `--description` option to function definition explaining the script's purpose
-- Define default values for all variables at the top
-- Use functions for reusable code blocks
-- Create reusable functions instead of repeating similar blocks of code
-- Keep the main execution flow clean and readable
+- Start with `#!/bin/sh`, then a comment that states the purpose of the script
+- Group all code in functions. Only the shebang, comments, `set`, `readonly` constants, function definitions and the final `main "$@"` stay at top level
+- End the file with `main "$@"`
+- Give each function one task and a name that starts with a verb
+- Copy positional parameters into named `local` variables at the top of the function
+- Declare `local` variables first, then assign them on another line. `local` is not in POSIX, but BusyBox and dash both support it
 
-## Working with JSON and YAML
+## Portability
 
-- Prefer dedicated parsers (`jq` for JSON, `yq` for YAML—or `jq` on JSON converted via `yq`) over ad-hoc text processing with `grep`, `awk`, or shell string splitting
-- When `jq`/`yq` are unavailable or not appropriate, choose the next most reliable parser available in your environment, and be explicit about how it should be used safely
-- Validate that required fields exist and handle missing/invalid data paths explicitly (e.g., by checking `jq` exit status or using `// empty`)
-- Quote jq/yq filters to prevent shell expansion and prefer `--raw-output` when you need plain strings
-- Treat parser errors as fatal: combine with `set -euo pipefail` or test command success before using results
-- Document parser dependencies at the top of the script and fail fast with a helpful message if `jq`/`yq` (or alternative tools) are required but not installed
+Do not use these Bash features:
 
-```fish
-# Example function following the guidelines above
-function example_git_status --description 'Display a formatted git status summary'
-    # Validate we're in a git repository
-    if not git rev-parse --git-dir >/dev/null 2>&1
-        echo "Error: Not a git repository" >&2
-        return 1
-    end
+| Avoid | Use |
+| ----- | --- |
+| `[[ a == b ]]` | `[ a = b ]` |
+| arrays | `set -- a b c`, then `"$@"` |
+| `(( i++ ))` | `i=$((i + 1))` |
+| `function name {` | `name() {` |
+| `source file` | `. ./file` |
+| `<(command)`, `<<< "text"` | a pipe, a here-document or a temporary file |
+| `${var//a/b}`, `${var:0:3}` | `sed`, `cut`, `${var#prefix}`, `${var%suffix}` |
+| `&> file` | `> file 2>&1` |
+| `echo -e`, `echo -n` | `printf` |
 
-    # Get current branch name
-    set --local branch_name (git branch --show-current 2>/dev/null)
-    if test -z "$branch_name"
-        set branch_name "detached HEAD"
-    end
+- Use short options for standard utilities: `grep -q`, `rm -f`, `wc -l`. BusyBox rejects many long ones
+- Use long options for other tools, such as `git` and `jq`
 
-    # Count modified and staged files
-    set --local modified_count (git diff --name-only | count)
-    set --local staged_count (git diff --cached --name-only | count)
+## Error Handling & Safety
 
-    # Display summary
-    echo "Branch: $branch_name"
-    echo "Modified: $modified_count"
-    echo "Staged: $staged_count"
-end
+- Start with `set -eu`. Do not use `set -o pipefail`, because some dash versions reject it
+- A pipeline returns only the status of its last command. When an earlier command can fail, save its output in a variable first, then process it
+- `set -e` has no effect inside a function called from `if`, `&&`, `||` or `!`. Inside such a function, check each command: `command || return 1`
+- Validate required parameters before any other work
+- Write error messages to stderr with context, and return a non-zero status
+- Quote every expansion: `"$var"`, `"$(command)"`, `"$@"`
+- Do not use `eval`
+- Create temporary files with `mktemp` and remove them with `trap cleanup EXIT`. Add `trap 'exit 130' INT` and `trap 'exit 143' TERM`, because dash and BusyBox skip the `EXIT` trap when a signal kills them
+
+## Output & Comments
+
+- Print only what the user needs
+- Write comments that explain why, not what
+
+## JSON and YAML
+
+- Parse JSON with `jq` and YAML with `yq`, never with `grep`, `sed` or `awk`
+- The Alpine image does not include them: check with `command -v jq` and fail with a clear message
+- Put filters in single quotes, and use `jq --exit-status` when a field is required
+
+## Tests & Checks
+
+- Write a failing test first for every new or changed script
+- Before you edit an untested script, write a test that captures its current behaviour
+- Test with [Bats](https://github.com/bats-core/bats-core). Run the whole script with `busybox sh`, then check its output and exit status
+- Do not load `sh` functions into a Bats test: Bats runs on Bash, which hides BusyBox errors
+- Before you finish, run the commands below. If a tool is missing, say so and do not skip it silently
+
+```sh
+shellcheck --shell=dash script.sh
+shfmt --language-dialect posix --indent 4 --diff script.sh
+bats tests/
+```
+
+## Example
+
+`git-summary.sh`:
+
+```sh
+#!/bin/sh
+# Display a summary of the git status.
+set -eu
+
+fail() {
+    printf 'Error: %s\n' "$1" >&2
+    exit 1
+}
+
+count_lines() {
+    local text
+    text="$1"
+
+    if [ -z "$text" ]; then
+        echo 0
+        return
+    fi
+    printf '%s\n' "$text" | wc -l
+}
+
+print_summary() {
+    local branch modified staged
+    branch="$(git branch --show-current)"
+    modified="$(git diff --name-only)"
+    staged="$(git diff --cached --name-only)"
+
+    printf 'Branch: %s\n' "${branch:-detached HEAD}"
+    printf 'Modified: %s\n' "$(count_lines "$modified")"
+    printf 'Staged: %s\n' "$(count_lines "$staged")"
+}
+
+main() {
+    git rev-parse --git-dir >/dev/null 2>&1 || fail 'not a git repository'
+    print_summary
+}
+
+main "$@"
+```
+
+`tests/git-summary.bats`:
+
+```bash
+#!/usr/bin/env bats
+
+setup() {
+    script="$BATS_TEST_DIRNAME/../git-summary.sh"
+    cd "$BATS_TEST_TMPDIR"
+}
+
+@test "fails outside a git repository" {
+    run busybox sh "$script"
+    [ "$status" -eq 1 ]
+    [ "$output" = "Error: not a git repository" ]
+}
+
+@test "counts staged files" {
+    git init --quiet --initial-branch=main
+    touch new-file
+    git add new-file
+
+    run busybox sh "$script"
+    [ "$status" -eq 0 ]
+    [ "${lines[0]}" = "Branch: main" ]
+    [ "${lines[2]}" = "Staged: 1" ]
+}
 ```

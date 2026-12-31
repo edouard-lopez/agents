@@ -36,16 +36,22 @@ refer to [./instructions/github.instructions.md](./instructions/github.instructi
 * This extends [Coding guidelines](#coding-guidelines)
 * Ensure that refactoring does not break existing functionality
 
-## Posix shell guidelines
+## Shell scripts guidelines
 
-refer to [./instructions/sh.instructions.md](./instructions/sh.instructions.md)
+* This extends [Coding guidelines](#coding-guidelines)
+* The shebang decides which instructions apply, not the extension
+* Test every new or changed `sh`, Bash and Fish script, and write the test first
+* Before editing an untested script, write a test that captures its current behaviour
 
-## PosBash shell guidelines
+### sh guidelines
+
+`sh` means BusyBox-compatible, as in the Alpine Docker image. Refer to [./instructions/sh.instructions.md](./instructions/sh.instructions.md)
+
+### Bash guidelines
 
 refer to [./instructions/bash.instructions.md](./instructions/bash.instructions.md)
 
-
-## Fish shell guidelines
+### Fish guidelines
 
 refer to [./instructions/fish.instructions.md](./instructions/fish.instructions.md)
 
