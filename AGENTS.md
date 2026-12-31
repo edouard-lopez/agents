@@ -1,6 +1,22 @@
 
 Check the instructions for your shell below. Each section provides guidance specific to the shell context you might need to use.
 
+## Installation
+
+Install in user config directory:
+
+```
+git clone git@github.com:edouard-lopez/agents.git $XDG_CONFIG_HOME/agents
+```
+
+Update global `CLAUDE.md` to reference the file:
+
+```
+mkdir -p ~/.claude
+grep -qsF '@~/.config/agents/AGENTS.md' ~/.claude/CLAUDE.md \
+  || printf '\n@~/.config/agents/AGENTS.md\n' >> ~/.claude/CLAUDE.md
+```
+
 ## Github guidelines
 
 I'm [edouard-lopez](https://github.com/edouard-lopez/), I own and maintain the following organization:
@@ -19,6 +35,15 @@ refer to [./instructions/github.instructions.md](./instructions/github.instructi
 
 * This extends [Coding guidelines](#coding-guidelines)
 * Ensure that refactoring does not break existing functionality
+
+## Posix shell guidelines
+
+refer to [./instructions/sh.instructions.md](./instructions/sh.instructions.md)
+
+## PosBash shell guidelines
+
+refer to [./instructions/bash.instructions.md](./instructions/bash.instructions.md)
+
 
 ## Fish shell guidelines
 
