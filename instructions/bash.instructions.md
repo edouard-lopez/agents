@@ -57,6 +57,21 @@ Safety:
 - Do not use `eval`
 - Create temporary files with `mktemp` and remove them with `trap cleanup EXIT`
 
+## Long Commands
+
+- Split a command over several lines when it has three or more options and arguments in total
+- Put one option, with its value, or one argument on each line, and indent these lines by 4 spaces
+- End each line except the last with `\`, with no space after it
+- Use an array instead when some options are conditional
+
+```bash
+grep \
+    --recursive \
+    --line-number \
+    --regexp "$pattern" \
+    "$directory"
+```
+
 ## Output & Comments
 
 - Print only what the user needs
@@ -70,14 +85,16 @@ Safety:
 
 ## Tests & Checks
 
-- Write a failing test first for every new or changed script
-- Before you edit an untested script, write a test that captures its current behaviour
+- Follow the [TDD guidelines](./tdd.instructions.md) for every new or changed script
 - Test with [Bats](https://github.com/bats-core/bats-core). Load the script with `source` to test its functions, and run it to test its output and exit status
 - Before you finish, run the commands below. If a tool is missing, say so and do not skip it silently
 
 ```bash
 shellcheck script.bash
-shfmt --indent 4 --diff script.bash
+shfmt \
+    --indent 4 \
+    --diff \
+    script.bash
 bats tests/
 ```
 

@@ -29,7 +29,7 @@ refer to [./instructions/github.instructions.md](./instructions/github.instructi
 ## Coding guidelines
 
 * Work with clean code principles in mind
-* Use Test-driven development (TDD) principles
+* Use Test-driven development (TDD): refer to [./instructions/tdd.instructions.md](./instructions/tdd.instructions.md)
 
 ## Refactoring guidelines
 
@@ -40,8 +40,7 @@ refer to [./instructions/github.instructions.md](./instructions/github.instructi
 
 * This extends [Coding guidelines](#coding-guidelines)
 * The shebang decides which instructions apply, not the extension
-* Test every new or changed `sh`, Bash and Fish script, and write the test first
-* Before editing an untested script, write a test that captures its current behaviour
+* Apply the [TDD guidelines](./instructions/tdd.instructions.md) to every new or changed `sh`, Bash and Fish script
 
 ### sh guidelines
 

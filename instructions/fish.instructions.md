@@ -30,6 +30,20 @@ Fish is not a POSIX shell. Do not copy `sh` or Bash syntax into Fish files.
 - Create temporary files with `mktemp`, and remove them on every path out of the function
 - Use long options for commands: `string match --quiet`, `rm --force`
 
+## Long Commands
+
+- Split a command over several lines when it has three or more options and arguments in total
+- Put one option, with its value, or one argument on each line, and indent these lines by 4 spaces
+- End each line except the last with `\`, with no space after it
+
+```fish
+grep \
+    --recursive \
+    --line-number \
+    --regexp "$pattern" \
+    "$directory"
+```
+
 ## Output & Comments
 
 - Print only what the user needs
@@ -43,8 +57,7 @@ Fish is not a POSIX shell. Do not copy `sh` or Bash syntax into Fish files.
 
 ## Tests & Checks
 
-- Write a failing test first for every new or changed function
-- Before you edit an untested function, write a test that captures its current behaviour
+- Follow the [TDD guidelines](./tdd.instructions.md) for every new or changed function
 - Test with [Fishtape](https://github.com/jorgebucaran/fishtape)
 - Do not use ShellCheck: it does not support Fish
 - Before you finish, run the commands below. If a tool is missing, say so and do not skip it silently
@@ -98,5 +111,8 @@ git add new-file
 @test 'counts staged files' (git_summary)[3] = 'Staged: 1'
 
 cd -
-rm --recursive --force $repository
+rm \
+    --recursive \
+    --force \
+    $repository
 ```

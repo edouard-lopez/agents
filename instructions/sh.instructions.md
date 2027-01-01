@@ -52,6 +52,21 @@ Do not use these Bash features:
 - Do not use `eval`
 - Create temporary files with `mktemp` and remove them with `trap cleanup EXIT`. Add `trap 'exit 130' INT` and `trap 'exit 143' TERM`, because dash and BusyBox skip the `EXIT` trap when a signal kills them
 
+## Long Commands
+
+- Split a command over several lines when it has three or more options and arguments in total
+- Put one option, with its value, or one argument on each line, and indent these lines by 4 spaces
+- End each line except the last with `\`, with no space after it
+- Write short options separately, one per line: `-r` and `-n`, not `-rn`
+
+```sh
+grep \
+    -r \
+    -n \
+    -e "$pattern" \
+    "$directory"
+```
+
 ## Output & Comments
 
 - Print only what the user needs
@@ -65,15 +80,18 @@ Do not use these Bash features:
 
 ## Tests & Checks
 
-- Write a failing test first for every new or changed script
-- Before you edit an untested script, write a test that captures its current behaviour
+- Follow the [TDD guidelines](./tdd.instructions.md) for every new or changed script
 - Test with [Bats](https://github.com/bats-core/bats-core). Run the whole script with `busybox sh`, then check its output and exit status
 - Do not load `sh` functions into a Bats test: Bats runs on Bash, which hides BusyBox errors
 - Before you finish, run the commands below. If a tool is missing, say so and do not skip it silently
 
 ```sh
 shellcheck --shell=dash script.sh
-shfmt --language-dialect posix --indent 4 --diff script.sh
+shfmt \
+    --language-dialect posix \
+    --indent 4 \
+    --diff \
+    script.sh
 bats tests/
 ```
 
